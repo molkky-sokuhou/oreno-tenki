@@ -5,6 +5,10 @@
 //   前回のファイルがあれば、取得に失敗したサービスだけ前回の値を引き継ぐ（「前回の値」と表示）。
 
 import { readFile, writeFile, rename } from "node:fs/promises";
+import dns from "node:dns";
+
+// GitHub の実行環境では IPv6 でつなぎに行って時間切れになることがあるため、IPv4 を先に使う
+dns.setDefaultResultOrder("ipv4first");
 
 export const VERSION = "2026.12.01";
 
