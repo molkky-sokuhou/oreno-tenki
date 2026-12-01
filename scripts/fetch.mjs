@@ -54,13 +54,33 @@ const USER_AGENT = `miyoshi-tenki-kurabe/${VERSION} (+https://github.com/${REPO}
 
 // ================= 共通 =================
 
+// 通信の失敗・混雑（429・5xx）は、少し待って2回まで取り直す
 async function getJSON(url) {
-  const res = await fetch(url, {
+  let last;
+  for (const wait of [0, 3000, 8000]) {
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    try {
+      return await getJSONOnce(url);
+    } catch (e) {
+      last = e;
+      if (!e.retry) break;
+    }
+  }
+  throw last;
+}
+
+async function getJSONOnce(url) {
+  let res;
+  try {
+    res = await fetch(url, {
     headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
     signal: AbortSignal.timeout(TIMEOUT_MS),
     redirect: "error",
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    });
+  } catch (e) {
+    throw Object.assign(new Error(`通信失敗 ${e.cause?.code || e.message}`), { retry: true });
+  }
+  if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { retry: res.status === 429 || res.status >= 500 });
   const text = await res.text();
   if (text.length > MAX_BYTES) throw new Error("応答が大きすぎます");
   return JSON.parse(text);
@@ -461,8 +481,14 @@ export async function collect(now = new Date(), previous = null) {
     ];
 
     const prevPoint = previous?.points?.find((p) => p.id === point.id);
+    // Open-Meteo へは一度に押しかけないよう1つずつ、ほかは並行して取る
+    let chain = Promise.resolve();
+    const serial = (fn) => (chain = chain.then(fn, fn));
     const results = await Promise.all(
-      jobs.map(async (job) => {
+      jobs.map((job) => (job.id.startsWith("om-") ? serial(() => runJob(job)) : runJob(job)))
+    );
+    async function runJob(job) {
+      {
         const base = { id: job.id, name: job.name, org: job.org, note: job.note };
         try {
           const data = await job.run();
@@ -474,8 +500,8 @@ export async function collect(now = new Date(), previous = null) {
           if (fresh) return reindex(old, prevPoint, hours, days, base);
           return { ...base, status: "error", kind: job.id === "jma-official" ? "official" : "model" };
         }
-      })
-    );
+      }
+    }
 
     out.points.push({
       id: point.id,
