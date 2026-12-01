@@ -42,7 +42,7 @@ export const MODELS = [
   { id: "ukmo_seamless", name: "英国気象局", org: "英国気象局（Met Office）", note: "イギリスの全球モデル" },
   { id: "meteofrance_seamless", name: "フランス気象局", org: "Météo-France", note: "フランスの全球モデル（ARPEGE）。4日先くらいまで" },
   { id: "gem_seamless", name: "カナダ気象局", org: "カナダ環境・気候変動省", note: "カナダの全球モデル（GEM）" },
-  { id: "kma_seamless", name: "韓国気象庁", org: "韓国気象庁（KMA）", note: "韓国の全球モデル" },
+  { id: "kma_seamless", alt: ["kma_gdps"], name: "韓国気象庁", org: "韓国気象庁（KMA）", note: "韓国の全球モデル" },
 ];
 
 const HOURS = 48; // 時間ごとの表示は48時間分
@@ -441,7 +441,18 @@ export async function collect(now = new Date(), previous = null) {
     const days = dayAxis(now);
     const jobs = [
       { id: "jma-official", name: "気象庁の発表", org: "気象庁（徳島地方気象台）", note: `気象庁が人の目を通して発表する予報。天気と降水確率は${point.jma.areaName}全体、気温は${point.jma.tempPointName}（3日先まで）と${point.jma.weeklyTempPointName}（それより先）`, run: () => fetchJma(point, hours, days) },
-      ...MODELS.map((m) => ({ ...m, id: `om-${m.id}`, run: () => fetchModel(point, m, hours, days) })),
+      ...MODELS.map((m) => ({
+        ...m,
+        id: `om-${m.id}`,
+        // 名前の違う同じモデルがあれば、順に試す
+        run: async () => {
+          let last;
+          for (const mid of [m.id, ...(m.alt || [])]) {
+            try { return await fetchModel(point, { ...m, id: mid }, hours, days); } catch (e) { last = e; }
+          }
+          throw last;
+        },
+      })),
       { id: "metno", name: "ノルウェー気象局", org: "ノルウェー気象局（yr.no）", note: "ECMWF をもとに独自に補正した予報。北欧の天気アプリ yr.no の元データ", run: () => fetchMetno(point, hours, days) },
     ];
 
@@ -528,6 +539,20 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const ok = data.points.flatMap((p) => p.sources).filter((s) => s.status === "ok").length;
   const total = data.points.flatMap((p) => p.sources).length;
   console.log(`取得できたサービス: ${ok} / ${total}`);
+  // 確認用の要約（記録に残る）
+  for (const p of data.points) {
+    console.log(`地点 ${p.id}  時間 ${p.hours[0]}〜  日 ${p.days[0]}〜`);
+    for (const s of p.sources) {
+      const d = s.daily || {};
+      console.log(`  ${s.status.padEnd(5)} ${s.id.padEnd(26)} 最高 ${JSON.stringify(d.tmax)} 天気 ${JSON.stringify(d.cat)}`);
+    }
+    const j = p.sources.find((s) => s.id === "jma-official");
+    if (j?.daily) console.log(`  気象庁 文 ${JSON.stringify(j.daily.text)} 確率 ${JSON.stringify(j.daily.pop)} 最低 ${JSON.stringify(j.daily.tmin)} 気温地点 ${JSON.stringify(j.daily.tempFrom)}`);
+    const m = p.sources.find((s) => s.id === "om-jma_seamless");
+    if (m?.hourly) console.log(`  気象庁モデル 1時間ごと 気温 ${JSON.stringify(m.hourly.temp.slice(0, 6))} 雨 ${JSON.stringify(m.hourly.precip.slice(0, 6))} 確率 ${JSON.stringify(m.hourly.pop.slice(0, 6))}`);
+    const n = p.sources.find((s) => s.id === "metno");
+    if (n?.hourly) console.log(`  ノルウェー 気温 ${JSON.stringify(n.hourly.temp.slice(0, 6))} 日の雨 ${JSON.stringify(n.daily.precip)}`);
+  }
   if (ok === 0 && !prev) {
     console.error("ひとつも取得できませんでした。");
     process.exit(1);
