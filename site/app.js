@@ -15,7 +15,6 @@
     "om-ukmo_seamless": "英国",
     "om-meteofrance_seamless": "フランス",
     "om-gem_seamless": "カナダ",
-    "om-kma_seamless": "韓国",
     "metno": "ノルウェー",
   };
   const MARKNAME = {
@@ -31,7 +30,6 @@
     "om-ukmo_seamless": ["英国 気象局", "イギリス"],
     "om-meteofrance_seamless": ["フランス 気象局", "フランス"],
     "om-gem_seamless": ["カナダ 気象局", "カナダ"],
-    "om-kma_seamless": ["韓国 気象庁", "韓国"],
     "metno": ["ノルウェー 気象局", "yr.no"],
   };
   const CAT = {

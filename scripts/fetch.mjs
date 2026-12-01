@@ -42,7 +42,6 @@ export const MODELS = [
   { id: "ukmo_seamless", name: "英国気象局", org: "英国気象局（Met Office）", note: "イギリスの全球モデル" },
   { id: "meteofrance_seamless", name: "フランス気象局", org: "Météo-France", note: "フランスの全球モデル（ARPEGE）。4日先くらいまで" },
   { id: "gem_seamless", name: "カナダ気象局", org: "カナダ環境・気候変動省", note: "カナダの全球モデル（GEM）" },
-  { id: "kma_seamless", alt: ["kma_gdps"], name: "韓国気象庁", org: "韓国気象庁（KMA）", note: "韓国の全球モデル" },
 ];
 
 const HOURS = 48; // 時間ごとの表示は48時間分
@@ -225,8 +224,13 @@ async function fetchModel(point, model, hours, days) {
     cat: hv("weather_code", (c) => catFromWmo(num(c, 0, 99, 0))),
   };
   const precipSum = dv("precipitation_sum", P);
+  // Open-Meteo の日の天気は「その日いちばん悪い天気」なので、霧雨程度でも雨になる。
+  // 1日の降水量が1mm未満なら、雨・雪の印はくもりに戻す
+  const WET = ["kosame", "ame", "ooame", "mizore", "yuki", "kaminari"];
+  const dayCat = dv("weather_code", (c) => catFromWmo(num(c, 0, 99, 0)))
+    .map((c, i) => (c && WET.includes(c) && precipSum[i] != null && precipSum[i] < 1 ? "kumori" : c));
   const daily = {
-    cat: dv("weather_code", (c) => catFromWmo(num(c, 0, 99, 0))),
+    cat: dayCat,
     tmax: dv("temperature_2m_max", T),
     tmin: dv("temperature_2m_min", T),
     precip: precipSum,
