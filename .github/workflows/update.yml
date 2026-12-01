@@ -1,0 +1,70 @@
+# 天気予報くらべ — 1時間ごとに予報を集めて、GitHub Pages に公開する
+name: 予報を集めて公開
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # 毎時17分（UTC）。混み合う0分を避けている
+    - cron: "41 4 * * 1"   # 毎週月曜：自動実行が止められないようにする手入れ
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+# 何もしない権限から始め、必要なものだけ各ジョブで許す
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: 取り出し
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 前回公開したデータを受け取る（取れなかったサービスの穴埋め用）
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          repo="${GITHUB_REPOSITORY#*/}"
+          if [ "${repo,,}" = "${owner}.github.io" ]; then base="https://${owner}.github.io"; else base="https://${owner}.github.io/${repo}"; fi
+          curl -fsS --max-time 20 --max-filesize 3000000 -o "$RUNNER_TEMP/prev.json" "$base/data/forecast.json" || echo "前回のデータはありません"
+
+      - name: 予報を集める
+        run: |
+          node --version
+          prev="$RUNNER_TEMP/prev.json"
+          [ -f "$prev" ] || prev=""
+          mkdir -p site/data
+          node scripts/fetch.mjs site/data/forecast.json $prev
+
+      - name: 公開用にまとめる
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+
+      - name: 公開
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  keepalive:
+    # 公開リポジトリは60日間動きがないと定期実行が止められるため、週に1回「有効」にし直す
+    if: github.event.schedule == '41 4 * * 1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - run: gh api --method PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/update.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}

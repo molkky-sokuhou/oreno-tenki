@@ -1,0 +1,3 @@
+site/data/forecast.json
+site/data/*.tmp
+node_modules/

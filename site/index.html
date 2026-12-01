@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#eef1f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#11161b" media="(prefers-color-scheme: dark)">
+<title>天気予報くらべ｜三好市 池田町</title>
+<meta name="description" content="気象庁と世界の気象機関の予報を、三好市池田町について並べて見比べるページ。1時間ごとに自動で更新します。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="天気くらべ">
+<link rel="stylesheet" href="style.css?v=2026.12.01">
+<script src="app.js?v=2026.12.01" defer></script>
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-row">
+    <div>
+      <p class="kicker">天気予報くらべ</p>
+      <h1 id="point-name">三好市 池田町</h1>
+      <p class="coords" id="point-coords">三好市役所付近</p>
+    </div>
+    <div class="tools" role="group" aria-label="表示の切り替え">
+      <button type="button" class="tool" id="theme-btn" aria-label="明るさの切り替え">暗い画面</button>
+      <button type="button" class="tool" id="size-btn" aria-label="文字の大きさの切り替え">文字 標準</button>
+    </div>
+  </div>
+  <div class="stamp-row">
+    <p class="stamp" id="stamp" aria-live="polite">予報を読み込んでいます…</p>
+    <button type="button" class="refresh" id="refresh-btn">最新にする</button>
+  </div>
+  <nav class="points" id="points" hidden aria-label="地点"></nav>
+</header>
+
+<div class="notice" id="notice" role="status" hidden></div>
+
+<main id="main">
+  <section class="block" aria-labelledby="h-soon">
+    <h2 id="h-soon">この先3日の見立て</h2>
+    <p class="lead">記号ひとつが、ひとつの予報です。並んだ記号がそろっていれば、どの予報も同じ考え。ばらついていれば、まだ読み切れていない日です。</p>
+    <div id="soon" class="soon"></div>
+    <details class="legend" open>
+      <summary>記号の見かた</summary>
+      <ul id="legend-list" class="legend-list"></ul>
+      <p class="small">日本の天気図で使われる天気記号をもとにしています。雨・雪の記号は青で示します。</p>
+    </details>
+  </section>
+
+  <section class="block" aria-labelledby="h-week">
+    <h2 id="h-week">1週間 ― 日ごとに並べる</h2>
+    <p class="scroll-hint" aria-hidden="true">横にずらすと先の日 →</p>
+    <div class="scroller" id="week-wrap" tabindex="0" aria-label="日ごとの予報の表（横にずらせます）"></div>
+    <p class="small">「雨」は1日の降水量が1mm以上の予想。気象庁の発表は降水確率50%以上か、天気に雨・雪が入る日を数えています。</p>
+  </section>
+
+  <section class="block" aria-labelledby="h-hours">
+    <h2 id="h-hours">48時間 ― 1時間ごとに並べる</h2>
+    <p id="rain-start" class="verdict"></p>
+    <div class="seg" role="tablist" aria-label="表示する項目">
+      <button type="button" role="tab" data-mode="rain" aria-selected="true">雨</button>
+      <button type="button" role="tab" data-mode="temp" aria-selected="false">気温</button>
+      <button type="button" role="tab" data-mode="wind" aria-selected="false">風</button>
+    </div>
+    <div id="fan" class="fan" hidden></div>
+    <p class="scroll-hint" aria-hidden="true">横にずらすと先の時間 →</p>
+    <div class="scroller" id="hour-wrap" tabindex="0" aria-label="1時間ごとの予報の表（横にずらせます）"></div>
+    <p class="small" id="hour-note"></p>
+  </section>
+
+  <section class="block" aria-labelledby="h-src">
+    <h2 id="h-src">それぞれの予報について</h2>
+    <ul id="sources" class="sources"></ul>
+  </section>
+
+  <section class="block" aria-labelledby="h-links">
+    <h2 id="h-links">ほかの天気サイトで見る</h2>
+    <p class="small">これらのサイトの予報は、ページに取り込むことが認められていないため、リンクで開きます。</p>
+    <ul id="links" class="links"></ul>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>予報データ：気象庁ホームページ（徳島県の天気予報）を加工して作成／<a href="https://open-meteo.com/" rel="noopener noreferrer" target="_blank">Open-Meteo</a>（各国の気象機関の数値予報、CC BY 4.0）／<a href="https://www.met.no/en" rel="noopener noreferrer" target="_blank">ノルウェー気象局</a>（CC BY 4.0）</p>
+  <p>予報は外れることがあります。大雨・台風などのときは、必ず気象庁や三好市の防災情報を確かめてください。</p>
+  <p class="ver">版 <span id="ver">2026.12.01</span></p>
+</footer>
+</body>
+</html>
